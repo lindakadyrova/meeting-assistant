@@ -19,16 +19,28 @@ sents = list(doc.sents)
 matcher = Matcher(nlp.vocab)
 
 matcher.add("TO_GO", [[
-    {"LEMMA": "be"},
+    {"LEMMA": "be", "TAG": {"IN": ["VBP", "VBZ"]}},
     {"LEMMA": "go"},
     {"LOWER": "to"},
     {"POS": "VERB"}
 ]])
 
+matcher.add("PROGRESSIVE", [[
+    {"LEMMA": "be", "TAG": {"IN": ["VBP", "VBZ"]}},
+    {"TAG": "VBG"}
+]])
+
+task_sents = set()
+seen = set()
 for match_id, start, end in matcher(doc):
     span = doc[start:end]
     sentence = span.sent
-
+    if sentence.text.strip().endswith("?"):
+        continue
+    if sentence.text in seen:
+        continue
+    seen.add(sentence.text)
+    task_sents.add(sentence.text)
     print("\nGefundener Satz:", sentence.text)
 
     for token in sentence:
@@ -43,3 +55,14 @@ for match_id, start, end in matcher(doc):
     for word in sentence:
         if word.ent_type_ == "DATE":
             print("Deadline:", word.text)
+
+
+deadline_words = ["today", "tomorrow", "this week", "next month"]
+
+deadline_sents = set()
+for ent in doc.ents:
+    if ent.label_ == "DATE" and ent.text.lower() in deadline_words:
+        deadline_sents.add(ent.sent.text)
+
+for s in deadline_sents & task_sents:
+    print(s)
