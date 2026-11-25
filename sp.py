@@ -27,7 +27,7 @@ matcher.add("TO_GO", [[
 
 matcher.add("PROGRESSIVE", [[
     {"LEMMA": "be", "TAG": {"IN": ["VBP", "VBZ"]}},
-    {"TAG": "VBG"}
+   {"TAG": "VBG", "LEMMA": {"IN": ["meet", "interview", "speak", "prepare"]}}
 ]])
 
 task_sents = set()
