@@ -19,7 +19,7 @@ sents = list(doc.sents)
 matcher = Matcher(nlp.vocab)
 
 matcher.add("TO_GO", [[
-    {"LEMMA": "be", "TAG": {"IN": ["VBP", "VBZ"]}},
+    {"LEMMA": "be", "TAG": {"IN": ["VBP", "VBZ", "VBD"]}},
     {"LEMMA": "go"},
     {"LOWER": "to"},
     {"POS": "VERB"}
@@ -32,10 +32,13 @@ matcher.add("PROGRESSIVE", [[
 
 task_sents = set()
 seen = set()
+task_verbs =  ["speak", "meet", "interview", "let"]
 for match_id, start, end in matcher(doc):
     span = doc[start:end]
     sentence = span.sent
-    if sentence.text.strip().endswith("?"):
+    has_task_verb = any(t.lemma_ in task_verbs for t in sentence)
+
+    if sentence.text.strip().endswith("?") and not has_task_verb:
         continue
     if sentence.text in seen:
         continue
