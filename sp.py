@@ -69,3 +69,10 @@ for ent in doc.ents:
 
 for s in deadline_sents & task_sents:
     print(s)
+
+for sent in sents:
+    is_question = sent.text.strip().endswith("?")
+    has_task_verb = any(t.lemma_ in task_verbs for t in sent)
+    if is_question and has_task_verb:
+        task_sents.add(sent.text)
+        print("\nFrage-Aufgabe:", sent.text)
