@@ -14,6 +14,29 @@ newer_text =  newer_text.replace("interview's", "interview is")
 # AI helped identify this issue and develop a simple rule to replace "interview's" with "interview is" before processing the text.
 doc = nlp(newer_text)
 sents = list(doc.sents)
+context_groups = []
+
+for i, sentence in enumerate(sents):
+    answer = sentence.text.strip().lower()
+
+    if answer.startswith(("yes", "no")) and i > 0:
+        previous_sentence = sents[i - 1]
+
+        if previous_sentence.text.strip().endswith("?"):
+            if answer.startswith("yes"):
+             response_type = "confirmation"
+            else:
+             response_type = "rejection"
+
+            print("Antworttyp:", response_type)
+            context_groups.append([previous_sentence, sentence])
+            combined_context = " ".join(s.text for s in context_groups[-1])
+            print("Gemeinsamer Kontext:", combined_context)
+
+for group in context_groups:
+    print("\nKontextgruppe:")
+    for sentence in group:
+        print("-", sentence.text)
 
 
 matcher = Matcher(nlp.vocab)
@@ -69,10 +92,3 @@ for ent in doc.ents:
 
 for s in deadline_sents & task_sents:
     print(s)
-
-for sent in sents:
-    is_question = sent.text.strip().endswith("?")
-    has_task_verb = any(t.lemma_ in task_verbs for t in sent)
-    if is_question and has_task_verb:
-        task_sents.add(sent.text)
-        print("\nFrage-Aufgabe:", sent.text)
