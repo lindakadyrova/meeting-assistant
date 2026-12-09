@@ -36,3 +36,5 @@ Thumbs.db
 data/audio/
 data/private/
 data/transcripts/
+
+output/
