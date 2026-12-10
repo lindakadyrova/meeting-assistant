@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import requests
+from database import init_db, save_tasks
 
 INPUT_DIR = Path("data/transcripts")
 OUTPUT_DIR = Path("output")
@@ -36,6 +37,8 @@ SYSTEM_PROMPT = (
     "Do not invent anything. Respond in English. If you are not 100% sure who the owner is leave it as \"unknown\""
 )
 
+init_db()
+
 for file in INPUT_DIR.glob("*.txt"):
     text = file.read_text(encoding="utf-8")
 
@@ -57,6 +60,7 @@ for file in INPUT_DIR.glob("*.txt"):
     response.raise_for_status()
 
     result = json.loads(response.json()["message"]["content"])
+    save_tasks(result["tasks"], file.stem, "llm")
     (OUTPUT_DIR / f"{file.stem}.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
     )
