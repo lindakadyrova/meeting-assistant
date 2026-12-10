@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 import requests
-from database import init_db, save_tasks
+from src.database import init_db, save_tasks
 
 INPUT_DIR = Path("data/transcripts")
 OUTPUT_DIR = Path("output")
