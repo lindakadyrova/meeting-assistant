@@ -1,23 +1,63 @@
 from pathlib import Path
+
 from src.transcription import transcribe_audio, save_transcript
+from src.database import init_db, save_tasks
+from src.llm.extract import extract_tasks as extract_llm
+from src.rule_based.extractor import extract_tasks as extract_rule_based
 
-user_input = input("Please enter the path to the audio file: ")
 
-try:
-    audio_path = Path(user_input).expanduser().resolve()
+def main():
+    init_db()
 
-    transcript = transcribe_audio(str(audio_path))
-    saved_path = save_transcript(transcript, str(audio_path))
+    print("\nWelche Extraktionsmethode möchtest du verwenden?")
+    print("1 - Rule-based")
+    print("2 - LLM")
+    print("3 - Beide")
 
-    print("\nTranskript:")
-    print(transcript)
-    print(f"Gespeichert unter: {saved_path}")
+    choice = input("\nDeine Auswahl: ").strip()
 
-except FileNotFoundError as error:
-    print(f"Fehler: {error}")
+    if choice not in ("1", "2", "3"):
+        print("Ungültige Auswahl.")
+        return
 
-except PermissionError as error:
-    print(f"Keine Berechtigung zum Speichern: {error}")
+    user_input = input("\nPfad zur Audiodatei: ").strip()
 
-except Exception as error:
-    print(f"Unerwarteter Fehler: {error}")
+    try:
+        audio_path = Path(user_input).expanduser().resolve()
+
+        transcript = transcribe_audio(str(audio_path))
+        saved_path = save_transcript(transcript, str(audio_path))
+
+        print("\nTranskript:")
+        print(f"\nGespeichert unter: {saved_path}")
+
+        meeting = audio_path.stem
+
+        if choice in ("1", "3"):
+            tasks = extract_rule_based(transcript)
+            save_tasks(tasks, meeting, "rule_based")
+
+            print(f"\nRule-based: {len(tasks)} Aufgaben")
+            for task in tasks:
+                print(task)
+
+        if choice in ("2", "3"):
+            tasks = extract_llm(transcript)
+            save_tasks(tasks, meeting, "llm")
+
+            print(f"\nLLM: {len(tasks)} Aufgaben")
+            for task in tasks:
+                print(task)
+
+    except FileNotFoundError as error:
+        print(f"Datei nicht gefunden: {error}")
+
+    except PermissionError as error:
+        print(f"Keine Berechtigung: {error}")
+
+    except Exception as error:
+        print(f"Fehler: {error}")
+
+
+if __name__ == "__main__":
+    main()
