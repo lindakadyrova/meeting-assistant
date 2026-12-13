@@ -1,12 +1,7 @@
 import json
-from pathlib import Path
 import requests
-from src.database import init_db, save_tasks
 
-INPUT_DIR = Path("data/transcripts")
-OUTPUT_DIR = Path("output")
 MODEL = "qwen3:8b"
-OUTPUT_DIR.mkdir(exist_ok=True)
 
 SCHEMA = {
     "type": "object",
@@ -34,34 +29,38 @@ SYSTEM_PROMPT = (
     "'task' = short description in English, without the person's name. "
     "'deadline' = the deadline as stated in the transcript, "
     "or an empty string if none was mentioned. "
-    "Do not invent anything. Respond in English. If you are not 100% sure who the owner is leave it as \"unknown\""
+    "Do not invent anything. Respond in English. "
+    "If you are not sure who the owner is, use 'unknown'."
 )
 
-init_db()
 
-for file in INPUT_DIR.glob("*.txt"):
-    text = file.read_text(encoding="utf-8")
-
+def extract_tasks(transcript: str) -> list[dict]:
     response = requests.post(
         "http://localhost:11434/api/chat",
         json={
             "model": MODEL,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": text},
+                {"role": "user", "content": transcript},
             ],
             "think": False,
             "stream": False,
             "format": SCHEMA,
-            "options": {"temperature": 0.1, "num_ctx": 16384},
+            "options": {
+                "temperature": 0.1,
+                "num_ctx": 16384
+            },
         },
         timeout=300,
     )
+
     response.raise_for_status()
 
     result = json.loads(response.json()["message"]["content"])
-    save_tasks(result["tasks"], file.stem, "llm")
-    (OUTPUT_DIR / f"{file.stem}.json").write_text(
-        json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    print(f"{file.name}: {len(result['tasks'])} tasks")
+    tasks = result["tasks"]
+
+    for task in tasks:
+        if not all(key in task for key in ("owner", "task", "deadline")):
+            raise ValueError("Ungültiges Aufgabenformat vom LLM.")
+
+    return tasks
