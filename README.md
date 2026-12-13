@@ -1,6 +1,7 @@
+
 # Privacy-Oriented Meeting Assistant
 
-A privacy-oriented meeting assistant for automatic meeting transcription, summarization, and action item extraction.
+A privacy-oriented meeting assistant for automatic meeting transcription and action item extraction.
 
 ## About
 
@@ -8,11 +9,11 @@ Meetings often contain important information, decisions, and tasks. However, res
 
 This project aims to develop a meeting assistant that processes meeting recordings locally and automatically extracts relevant information.
 
-The system uses local speech-to-text processing with Whisper and compares three approaches for information extraction:
+The system uses local speech-to-text processing with Whisper and compares different approaches for information extraction:
 
-1. **Rule-based approach** – Extracting information using predefined rules and patterns.
-2. **LLM-based approach** – Using a locally running Large Language Model (LLM) to identify and extract information.
-3. **Hybrid approach** – Combining rule-based methods with an LLM.
+1. **Rule-based approach** – Extracting tasks using predefined rules and patterns with spaCy.
+2. **LLM-based approach** – Using a locally running Large Language Model (LLM) to identify and extract tasks.
+3. **Hybrid approach** – Combining rule-based methods with an LLM (planned).
 
 The extracted information focuses on:
 
@@ -22,60 +23,86 @@ The extracted information focuses on:
 
 ## Privacy
 
-Privacy is a central aspect of this project. Audio processing and information extraction are designed to run locally, avoiding external cloud-based processing.
+Privacy is a central aspect of this project. Audio transcription and information extraction are designed to run locally, avoiding external cloud-based processing.
+
+Whisper is used for local speech-to-text transcription, while Ollama provides local execution of the LLM.
 
 ## Project Structure
 
 ```text
 meeting-assistant/
-├── data/          # Input data and transcripts
-├── src/           # Source code
+├── data/          # Audio files, transcripts and database
+├── src/           # Application source code
+│   ├── llm/       # LLM-based extraction
+│   ├── rule_based/# Rule-based extraction
+│   ├── evaluation/# Evaluation
+│   ├── database.py
+│   └── transcription.py
 ├── tests/         # Tests
-├── evaluation/    # Evaluation and comparison of approaches
-├── README.md
+├── main.py
 ├── requirements.txt
+├── README.md
 └── .gitignore
 ```
 
 ## Technology Stack
 
-- **Python** – Main programming language
+- **Python 3.12** – Main programming language
 - **faster-whisper** – Local speech-to-text transcription
-- **SQLite** – Local data storage (planned)
-- **spaCy** – Rule-based information extraction (planned)
-- **Ollama** – Local LLM execution (planned)
+- **spaCy** – Rule-based information extraction
+- **Ollama** – Local LLM execution using Qwen
+- **SQLite** – Local data storage
+- **pytest** – Testing framework
 
 ## Installation
 
 ### Prerequisites
+
 - Python 3.12
+- [Ollama](https://ollama.com/download) installed locally
+- Qwen model (`qwen3:8b`)
 
 ### Setup
 
 ```bash
-# Clone repository
 git clone https://github.com/lindakadyrova/meeting-assistant.git
 
-# Navigate into project
 cd meeting-assistant
 
-# Create virtual environment
 py -3.12 -m venv .venv
 
-# Activate virtual environment (Windows Git Bash)
 source .venv/Scripts/activate
 
-# Install dependencies
 pip install -r requirements.txt
+
+python -m spacy download en_core_web_sm
+
+ollama pull qwen3:8b
 ```
 
-The virtual environment is stored locally in `.venv/` and is excluded from version control.
+### Run
+
+Start Ollama and execute:
+
+```bash
+python main.py
+```
+
+Choose between rule-based extraction, LLM-based extraction or both.
 
 ## Project Status
 
 Work in progress – Winter Semester 2026/27.
 
-The initial Python environment and local Whisper model have been set up. Further implementation and evaluation of the three extraction approaches are ongoing.
+Currently implemented:
+
+- Local audio transcription using faster-whisper
+- Rule-based task extraction using spaCy
+- LLM-based task extraction using Qwen through Ollama
+- SQLite database for storing extracted tasks
+- Selection between extraction approaches
+
+The hybrid approach and systematic evaluation are still planned.
 
 ## Author
 
