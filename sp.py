@@ -1,19 +1,21 @@
+
 import spacy
 from spacy.matcher import Matcher
+from src.database import init_db, save_tasks
 
 nlp = spacy.load("en_core_web_sm")
 
 with open("data/transcripts/meeting01.txt", "r", encoding="utf-8") as f:
     text = f.read()
 
-new_text =  text.replace("\n", " ")
-newer_text = new_text.replace("\\n", " ")
-newer_text =  newer_text.replace("interview's", "interview is")
-# AI assistance was used to identify and handle an ambiguity in spaCy's tokenization and POS tagging. 
-# In the phrase "interview's tomorrow", spaCy incorrectly interpreted `'s` as a possessive marker instead of the contraction "is". 
-# AI helped identify this issue and develop a simple rule to replace "interview's" with "interview is" before processing the text.
-doc = nlp(newer_text)
+new_text = text.replace("\n", " ")
+new_text = new_text.replace("\\n", " ")
+new_text = new_text.replace("interview's", "interview is")
+
+doc = nlp(new_text)
 sents = list(doc.sents)
+
+# Kontextgruppen für Ja-/Nein-Antworten
 context_groups = []
 
 for i, sentence in enumerate(sents):
@@ -23,20 +25,19 @@ for i, sentence in enumerate(sents):
         previous_sentence = sents[i - 1]
 
         if previous_sentence.text.strip().endswith("?"):
-            if answer.startswith("yes"):
-             response_type = "confirmation"
-            else:
-             response_type = "rejection"
+            response_type = (
+                "confirmation" if answer.startswith("yes")
+                else "rejection"
+            )
+
+            context_groups.append([previous_sentence, sentence])
+
+            combined_context = " ".join(
+                s.text for s in context_groups[-1]
+            )
 
             print("Antworttyp:", response_type)
-            context_groups.append([previous_sentence, sentence])
-            combined_context = " ".join(s.text for s in context_groups[-1])
             print("Gemeinsamer Kontext:", combined_context)
-
-for group in context_groups:
-    print("\nKontextgruppe:")
-    for sentence in group:
-        print("-", sentence.text)
 
 
 matcher = Matcher(nlp.vocab)
@@ -50,45 +51,56 @@ matcher.add("TO_GO", [[
 
 matcher.add("PROGRESSIVE", [[
     {"LEMMA": "be", "TAG": {"IN": ["VBP", "VBZ"]}},
-   {"TAG": "VBG", "LEMMA": {"IN": ["meet", "interview", "speak", "prepare"]}}
+    {"TAG": "VBG", "LEMMA": {
+        "IN": ["meet", "interview", "speak", "prepare"]
+    }}
 ]])
 
-task_sents = set()
+task_sents = []
 seen = set()
-task_verbs =  ["speak", "meet", "interview", "let"]
+
+task_verbs = ["speak", "meet", "interview", "let"]
+
 for match_id, start, end in matcher(doc):
-    span = doc[start:end]
-    sentence = span.sent
-    has_task_verb = any(t.lemma_ in task_verbs for t in sentence)
+    sentence = doc[start:end].sent
+    sentence_text = sentence.text.strip()
 
-    if sentence.text.strip().endswith("?") and not has_task_verb:
+    has_task_verb = any(
+        token.lemma_ in task_verbs for token in sentence
+    )
+
+    if sentence_text.endswith("?") and not has_task_verb:
         continue
-    if sentence.text in seen:
-        continue
-    seen.add(sentence.text)
-    task_sents.add(sentence.text)
-    print("\nGefundener Satz:", sentence.text)
 
-    for token in sentence:
-        if token.pos_ == "PRON" and token.dep_ == "dobj":
+    if sentence_text not in seen:
+        seen.add(sentence_text)
+        task_sents.append(sentence)
 
-            index = sents.index(sentence)
+# Aufgaben mit Verantwortlichen und Deadlines vorbereiten
+tasks = []
 
-            if index > 0:
-                previous_sentence = sents[index - 1]
-                print("Vorheriger Satz:", previous_sentence.text)
+for sentence in task_sents:
+    deadline = ""
 
     for word in sentence:
         if word.ent_type_ == "DATE":
-            print("Deadline:", word.text)
+            deadline = word.text
+            break
 
+    task = {
+        "owner": "unknown",
+        "task": sentence.text.strip(),
+        "deadline": deadline
+    }
 
-deadline_words = ["today", "tomorrow", "this week", "next month"]
+    tasks.append(task)
 
-deadline_sents = set()
-for ent in doc.ents:
-    if ent.label_ == "DATE" and ent.text.lower() in deadline_words:
-        deadline_sents.add(ent.sent.text)
+    print("\nGefundene Aufgabe:", task["task"])
+    print("Verantwortlicher:", task["owner"])
+    print("Deadline:", task["deadline"] or "Keine angegeben")
 
-for s in deadline_sents & task_sents:
-    print(s)
+# Datenbank initialisieren und Aufgaben speichern
+init_db()
+save_tasks(tasks, "meeting01", "rule_based")
+
+print(f"\n{len(tasks)} Aufgaben in SQLite gespeichert.")
