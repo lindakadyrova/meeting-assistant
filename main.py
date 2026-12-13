@@ -28,8 +28,7 @@ def main():
         transcript = transcribe_audio(str(audio_path))
         saved_path = save_transcript(transcript, str(audio_path))
 
-        print("\nTranskript:")
-        print(f"\nGespeichert unter: {saved_path}")
+        print(f"\nTranskript gespeichert unter: {saved_path}")
 
         meeting = audio_path.stem
 
