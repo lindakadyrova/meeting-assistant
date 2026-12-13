@@ -31,7 +31,6 @@ meeting-assistant/
 ├── data/          # Input data and transcripts
 ├── src/           # Source code
 ├── tests/         # Tests
-├── docs/          # Project documentation
 ├── evaluation/    # Evaluation and comparison of approaches
 ├── README.md
 ├── requirements.txt
