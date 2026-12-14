@@ -31,14 +31,14 @@ Whisper is used for local speech-to-text transcription, while Ollama provides lo
 
 ```text
 meeting-assistant/
-├── data/          # Audio files, transcripts and database
-├── src/           # Application source code
-│   ├── llm/       # LLM-based extraction
-│   ├── rule_based/# Rule-based extraction
-│   ├── evaluation/# Evaluation
+├── data/              # Audio files, transcripts and database
+├── src/               # Application source code
+│   ├── llm/           # LLM-based extraction
+│   ├── rule_based/    # Rule-based extraction
+│   ├── evaluation/    # Evaluation
 │   ├── database.py
 │   └── transcription.py
-├── tests/         # Tests
+├── tests/             # Tests
 ├── main.py
 ├── requirements.txt
 ├── README.md
