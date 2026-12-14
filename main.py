@@ -1,5 +1,5 @@
 from pathlib import Path
-
+from src.transcription import transcribe_audio, save_transcript, select_audio_file
 from src.transcription import transcribe_audio, save_transcript
 from src.database import init_db, save_tasks
 from src.llm.extract import extract_tasks as extract_llm
@@ -20,8 +20,11 @@ def main():
         print("Ungültige Auswahl.")
         return
 
-    user_input = input("\nPfad zur Audiodatei: ").strip()
+    user_input = select_audio_file()
 
+    if not user_input:
+        print("Keine Audiodatei ausgewählt.")
+        return
     try:
         audio_path = Path(user_input).expanduser().resolve()
 
