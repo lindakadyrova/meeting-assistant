@@ -33,7 +33,8 @@ dist/
 Thumbs.db
 
 # Local data (potentially sensitive)
-data/audio/
+data/audio/*
+!data/audio/gitkeep
 data/private/
 data/transcripts/
 

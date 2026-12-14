@@ -71,7 +71,7 @@ cd meeting-assistant
 
 py -3.12 -m venv .venv
 
-source .venv/Scripts/activate
+.venv\Scripts\activate.bat
 
 pip install -r requirements.txt
 
